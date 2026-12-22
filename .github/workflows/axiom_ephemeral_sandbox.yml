@@ -1,0 +1,68 @@
+name: Axiom Ephemeral Sandbox
+
+run-name: "Axiom Sandbox ${{ inputs.job_id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: 'Unique correlation job ID'
+        required: true
+        type: string
+      repo_slug:
+        description: 'Target GitHub owner/repo slug'
+        required: true
+        type: string
+      branch_name:
+        description: 'Branch to verify'
+        required: true
+        type: string
+      runtime:
+        description: 'Runtime hint (python, node, rust, go)'
+        required: false
+        default: 'python'
+        type: string
+      required_deps:
+        description: 'Optional space-separated packages to install'
+        required: false
+        default: ''
+        type: string
+      test_cmd:
+        description: 'Test command to execute'
+        required: false
+        default: 'pytest -q'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Clone target branch and run tests
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          REPO_SLUG: ${{ inputs.repo_slug }}
+          BRANCH_NAME: ${{ inputs.branch_name }}
+          REQUIRED_DEPS: ${{ inputs.required_deps }}
+          TEST_CMD: ${{ inputs.test_cmd }}
+        run: |
+          set -e
+          echo "AXIOM_SANDBOX_JOB_ID=${JOB_ID}"
+          GH_HOST="github.""com"
+          git clone --depth 1 --branch "${BRANCH_NAME}" "https://${GH_HOST}/${REPO_SLUG}.git" /tmp/work
+          cd /tmp/work
+          python -m pip install --upgrade pip -q
+          if [ -f requirements.txt ]; then
+            pip install --no-cache-dir -q -r requirements.txt || true
+          fi
+          if [ -n "${REQUIRED_DEPS}" ]; then
+            pip install --no-cache-dir -q ${REQUIRED_DEPS}
+          fi
+          bash -lc "${TEST_CMD}"
