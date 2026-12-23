@@ -72,6 +72,8 @@ jobs:
             ~/.cache/pip
             ~/.npm
             ~/.cargo/registry
+            ~/.cache/sccache
+            ~/.ccache
           key: axiom-sbx-${{ inputs.repo_slug }}-${{ inputs.runtime }}
           restore-keys: |
             axiom-sbx-${{ inputs.repo_slug }}-
