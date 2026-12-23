@@ -99,6 +99,7 @@ jobs:
             python -m pip install --upgrade pip -q
             if [ -f requirements.txt ]; then pip install -q -r requirements.txt || true; fi
             if [ -n "${REQUIRED_DEPS}" ]; then pip install -q ${REQUIRED_DEPS}; fi
+            export PYTHONPATH=".:src:tests${PYTHONPATH:+:${PYTHONPATH}}"
             if [ -n "${LINT_CMD}" ]; then bash -lc "${LINT_CMD}"; fi
             CMD="${TEST_CMD:-pytest -q}"
             bash -lc "${CMD}"
