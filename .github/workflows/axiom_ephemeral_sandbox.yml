@@ -50,6 +50,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Set up uv
+        if: inputs.runtime == 'python' || inputs.runtime == 'auto'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
       - name: Set up Node
         if: inputs.runtime == 'node' || inputs.runtime == 'auto'
         uses: actions/setup-node@v4
@@ -96,9 +101,14 @@ jobs:
           fi
           echo "AXIOM_SANDBOX_RUNTIME=${DETECTED}"
           if [ "${DETECTED}" = "python" ]; then
-            python -m pip install --upgrade pip -q
-            if [ -f requirements.txt ]; then pip install -q -r requirements.txt || true; fi
-            if [ -n "${REQUIRED_DEPS}" ]; then pip install -q ${REQUIRED_DEPS}; fi
+            if command -v uv >/dev/null 2>&1; then
+              if [ -f requirements.txt ]; then uv pip install --system -q -r requirements.txt || pip install -q -r requirements.txt || true; fi
+              if [ -n "${REQUIRED_DEPS}" ]; then uv pip install --system -q ${REQUIRED_DEPS} || pip install -q ${REQUIRED_DEPS}; fi
+            else
+              python -m pip install --upgrade pip -q
+              if [ -f requirements.txt ]; then pip install -q -r requirements.txt || true; fi
+              if [ -n "${REQUIRED_DEPS}" ]; then pip install -q ${REQUIRED_DEPS}; fi
+            fi
             export PYTHONPATH=".:src:tests${PYTHONPATH:+:${PYTHONPATH}}"
             if [ -n "${LINT_CMD}" ]; then bash -lc "${LINT_CMD}"; fi
             CMD="${TEST_CMD:-pytest -q}"
