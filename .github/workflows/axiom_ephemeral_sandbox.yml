@@ -102,12 +102,21 @@ jobs:
           echo "AXIOM_SANDBOX_RUNTIME=${DETECTED}"
           if [ "${DETECTED}" = "python" ]; then
             if command -v uv >/dev/null 2>&1; then
-              if [ -f requirements.txt ]; then uv pip install --system -q -r requirements.txt || pip install -q -r requirements.txt || true; fi
-              if [ -n "${REQUIRED_DEPS}" ]; then uv pip install --system -q ${REQUIRED_DEPS} || pip install -q ${REQUIRED_DEPS}; fi
+              for reqf in requirements.txt requirements/base.txt requirements/test.txt requirements/dev.txt; do
+                if [ -f "${reqf}" ]; then uv pip install --system -q -r "${reqf}" || pip install -q -r "${reqf}" || true; fi
+              done
+              if [ -f pyproject.toml ] || [ -f setup.py ]; then uv pip install --system -q --no-build-isolation -e . || pip install -q --no-build-isolation -e . || true; fi
+              if [ -n "${REQUIRED_DEPS}" ]; then
+                uv pip install --system -q ${REQUIRED_DEPS} || for dep in ${REQUIRED_DEPS}; do uv pip install --system -q "${dep}" || pip install -q "${dep}" || true; done
+              fi
             else
               python -m pip install --upgrade pip -q
-              if [ -f requirements.txt ]; then pip install -q -r requirements.txt || true; fi
-              if [ -n "${REQUIRED_DEPS}" ]; then pip install -q ${REQUIRED_DEPS}; fi
+              for reqf in requirements.txt requirements/base.txt requirements/test.txt requirements/dev.txt; do
+                if [ -f "${reqf}" ]; then pip install -q -r "${reqf}" || true; fi
+              done
+              if [ -n "${REQUIRED_DEPS}" ]; then
+                pip install -q ${REQUIRED_DEPS} || for dep in ${REQUIRED_DEPS}; do pip install -q "${dep}" || true; done
+              fi
             fi
             export PYTHONPATH=".:src:tests${PYTHONPATH:+:${PYTHONPATH}}"
             if [ -n "${LINT_CMD}" ]; then bash -lc "${LINT_CMD}"; fi
