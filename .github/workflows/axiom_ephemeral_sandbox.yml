@@ -131,7 +131,7 @@ jobs:
             bash -lc "${CMD}"
           elif [ "${DETECTED}" = "rust" ]; then
             if [ -n "${LINT_CMD}" ]; then bash -lc "${LINT_CMD}"; fi
-            CMD="${TEST_CMD:-cargo test}"
+            if [ -z "${TEST_CMD}" ] && cargo nextest --version >/dev/null 2>&1; then CMD="cargo nextest run"; else CMD="${TEST_CMD:-cargo test}"; fi
             bash -lc "${CMD}"
           elif [ "${DETECTED}" = "go" ]; then
             if [ -n "${LINT_CMD}" ]; then bash -lc "${LINT_CMD}"; fi
