@@ -56,4 +56,4 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           if [ -z "$AXIOM_API_KEY" ]; then echo "AXIOM_API_KEY secret not configured; exiting cleanly."; exit 0; fi
-          python scripts/axiom_worker.py --max-tasks 2
+          python scripts/axiom_worker.py --max-tasks 10 --time-budget 480
