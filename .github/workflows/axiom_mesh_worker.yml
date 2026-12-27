@@ -1,0 +1,48 @@
+name: Axiom Elastic Mesh Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      worker_id:
+        required: true
+        type: string
+      role:
+        required: false
+        default: builder
+        type: string
+      control_plane_url:
+        required: true
+        type: string
+
+jobs:
+  run-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout Axiom
+        uses: actions/checkout@v4
+        with:
+          repository: Kanzlemar/axiom
+          token: ${{ secrets.AXIOM_GH_TOKEN || github.token }}
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -q -r requirements.txt
+      - name: Run Stateless Mesh Worker
+        env:
+          AXIOM_CONTROL_PLANE_URL: ${{ inputs.control_plane_url }}
+          AXIOM_WORKER_ID: ${{ inputs.worker_id }}
+          AXIOM_WORKER_ROLE: ${{ inputs.role }}
+          AXIOM_HOST_KIND: github_actions
+          AXIOM_API_KEY: ${{ secrets.AXIOM_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.AXIOM_GH_TOKEN || github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -z "$AXIOM_API_KEY" ]; then echo "AXIOM_API_KEY secret not configured on runner repo; exiting cleanly."; exit 0; fi
+          python scripts/axiom_worker.py --max-tasks 2
