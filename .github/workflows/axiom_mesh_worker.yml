@@ -37,7 +37,7 @@ jobs:
             ~/.npm
             ~/go/pkg/mod
             ~/.cargo/registry
-          key: axiom-worker-cache-${{ runner.os }}-${{ hashFiles("requirements.txt") }}
+          key: axiom-worker-cache-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
           restore-keys: |
             axiom-worker-cache-${{ runner.os }}-
       - name: Install dependencies
