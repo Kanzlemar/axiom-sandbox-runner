@@ -29,6 +29,17 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Cache Multi-Language Toolchains
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.npm
+            ~/go/pkg/mod
+            ~/.cargo/registry
+          key: axiom-worker-cache-${{ runner.os }}-${{ hashFiles("requirements.txt") }}
+          restore-keys: |
+            axiom-worker-cache-${{ runner.os }}-
       - name: Install dependencies
         run: pip install -q -r requirements.txt
       - name: Run Stateless Mesh Worker
@@ -44,5 +55,5 @@ jobs:
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
-          if [ -z "$AXIOM_API_KEY" ]; then echo "AXIOM_API_KEY secret not configured on runner repo; exiting cleanly."; exit 0; fi
+          if [ -z "$AXIOM_API_KEY" ]; then echo "AXIOM_API_KEY secret not configured; exiting cleanly."; exit 0; fi
           python scripts/axiom_worker.py --max-tasks 2
