@@ -1,0 +1,26 @@
+name: Axiom Evolution Arena
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+jobs:
+  arena:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Axiom
+        uses: actions/checkout@v4
+        with:
+          repository: Kanzlemar/axiom
+          token: ${{ secrets.AXIOM_GH_TOKEN }}
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install deps
+        run: pip install -q -r requirements.txt
+      - name: Run Evolution Arena
+        env:
+          GITHUB_TOKEN: ${{ secrets.AXIOM_GH_TOKEN }}
+          AXIOM_API_KEY: ${{ secrets.AXIOM_API_KEY }}
+        run: python scripts/evolution_arena.py
