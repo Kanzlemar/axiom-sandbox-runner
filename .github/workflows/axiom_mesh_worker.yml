@@ -18,6 +18,9 @@ on:
         default: "1"
         type: string
 
+permissions:
+  contents: read
+  models: read
 jobs:
   plan:
     runs-on: ubuntu-latest
