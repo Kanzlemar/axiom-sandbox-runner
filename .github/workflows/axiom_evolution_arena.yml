@@ -2,7 +2,7 @@ name: Axiom Evolution Arena
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 */2 * * *"
 jobs:
   arena:
     runs-on: ubuntu-latest
