@@ -13,11 +13,32 @@ on:
       control_plane_url:
         required: true
         type: string
+      fanout:
+        required: false
+        default: "1"
+        type: string
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      slots: ${{ steps.set-slots.outputs.slots }}
+    steps:
+      - id: set-slots
+        run: |
+          case "${{ inputs.fanout }}" in
+            3) echo "slots=[1,2,3]" >> $GITHUB_OUTPUT ;;
+            2) echo "slots=[1,2]" >> $GITHUB_OUTPUT ;;
+            *) echo "slots=[1]" >> $GITHUB_OUTPUT ;;
+          esac
   run-worker:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: ${{ fromJson(needs.plan.outputs.slots) }}
     steps:
       - name: Checkout Axiom
         uses: actions/checkout@v4
@@ -45,7 +66,7 @@ jobs:
       - name: Run Stateless Mesh Worker
         env:
           AXIOM_CONTROL_PLANE_URL: ${{ inputs.control_plane_url }}
-          AXIOM_WORKER_ID: ${{ inputs.worker_id }}
+          AXIOM_WORKER_ID: ${{ inputs.worker_id }}-s${{ matrix.slot }}
           AXIOM_WORKER_ROLE: ${{ inputs.role }}
           AXIOM_HOST_KIND: github_actions
           AXIOM_API_KEY: ${{ secrets.AXIOM_API_KEY }}
