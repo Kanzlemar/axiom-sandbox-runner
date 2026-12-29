@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        island: [directives, scaffolds, code_evolver]
+        island: [directives, scaffolds, code_evolver, router_hyperparams, red_team_curriculum]
     steps:
       - name: Checkout Axiom
         uses: actions/checkout@v4
