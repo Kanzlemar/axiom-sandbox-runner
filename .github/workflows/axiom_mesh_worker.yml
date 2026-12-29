@@ -85,6 +85,7 @@ jobs:
           SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AXIOM_BOUNTY_ONLY_EXTERNAL: "1"
           AXIOM_LOCAL_LLM_URL: ${{ secrets.AXIOM_LOCAL_LLM_URL }}
         run: |
           if [ -z "$AXIOM_API_KEY" ]; then echo "AXIOM_API_KEY secret not configured; exiting cleanly."; exit 0; fi
