@@ -40,4 +40,5 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           SPECIAL_KEY: ${{ secrets.SPECIAL_KEY }}
           PUB_SPECIAL_KEY: ${{ secrets.PUB_SPECIAL_KEY }}
+          MAKEFUN_API_KEY: ${{ secrets.MAKEFUN_API_KEY }}
         run: python3 scripts/run_makefun_bounty.py
