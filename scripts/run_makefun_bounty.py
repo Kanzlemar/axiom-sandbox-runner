@@ -12,8 +12,8 @@ def b58d(t):
 def run(cmd, cwd=None, check=True):
     print("$ " + " ".join(cmd), flush=True)
     p = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
-    if p.stdout: print(p.stdout[:3000], flush=True)
-    if p.stderr: print("STDERR:", p.stderr[:1500], flush=True)
+    if p.stdout: print(p.stdout[-2500:], flush=True)
+    if p.stderr: print("STDERR_TAIL:", p.stderr[-2500:], flush=True)
     if check and p.returncode != 0: sys.exit(p.returncode)
     return p
 
@@ -54,6 +54,7 @@ with open(sys_p, "w") as f: f.write("You are Axiom Cognitive Vault, an autonomou
 chat_md = os.path.join(work, "aider_chat.md")
 msg = "Review main.ts for the Byte Golf ASCII case-swap bounty (read /input/<id>.in, swap ASCII a-z <-> A-Z preserving UTF-8 and line endings, write /output/<id>.out). Keep the code clean, idiomatic, minimal, and optimized for compressed size."
 run(["aider", "--model", "groq/llama-3.3-70b-versatile", "--yes-always", "--no-auto-commits", "--no-gitignore", "--chat-history-file", chat_md, "--message", msg, "main.ts"], cwd=bot_dir, check=False)
+print("AIDER_CHAT_EXISTS:", os.path.exists(chat_md), "SIZE:", os.path.getsize(chat_md) if os.path.exists(chat_md) else 0, flush=True)
 diff = subprocess.run(["git", "diff", "--quiet"], cwd=bot_dir)
 if diff.returncode != 0:
     run(["git", "add", "main.ts"], cwd=bot_dir)
@@ -62,8 +63,11 @@ if diff.returncode != 0:
 commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=bot_dir, text=True).strip()
 print("COMMIT_SHA:", commit_sha, flush=True)
 
-run(["node", "cli/makefun.mjs", "grade-local", "--kit", ".", "--bot", bot_dir, "--driver", "process"], cwd=kit_dir, check=False)
+run(["node", "cli/makefun.mjs", "grade-local", "--kit", ".", "--bot", bot_dir, "--driver", "docker"], cwd=kit_dir, check=False)
 bundle_tgz = os.path.join(work, "transcripts.tar.gz")
-run(["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--session", chat_md, "--system-prompt", sys_p, "--effort", "medium", "--out", bundle_tgz], cwd=kit_dir)
+bres = run(["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--session", chat_md, "--system-prompt", sys_p, "--harness", "aider", "--provider", "groq", "--model", "llama-3.3-70b-versatile", "--effort", "medium", "--out", bundle_tgz], cwd=kit_dir, check=False)
+if bres.returncode != 0:
+    run(["node", "cli/makefun.mjs", "bundle", "--help"], cwd=kit_dir, check=False)
+    sys.exit(bres.returncode)
 run(["node", "cli/makefun.mjs", "check", "--kit", ".", "--repo", bot_dir, "--transcripts", bundle_tgz], cwd=kit_dir, check=False)
 run(["node", "cli/makefun.mjs", "submit", "--competition", slug, "--repo-url", f"{gh_url}/Kanzlemar/{repo_name}", "--commit", commit_sha, "--title", entry_title, "--bundle", bundle_tgz, "--keypair", kp_path], cwd=kit_dir)
