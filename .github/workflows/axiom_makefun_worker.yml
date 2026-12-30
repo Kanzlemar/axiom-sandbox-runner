@@ -26,9 +26,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install Gemini CLI and PyNaCl
+      - name: Install OpenCode and PyNaCl
         run: |
-          npm install -g @google/gemini-cli
+          npm install -g opencode-ai
           pip install -q pynacl
       - name: Run MakeFun Bounty Pipeline
         env:
@@ -36,7 +36,6 @@ jobs:
           REPO_NAME: ${{ github.event.inputs.repo_name }}
           ENTRY_TITLE: ${{ github.event.inputs.title }}
           AXIOM_GH_TOKEN: ${{ secrets.AXIOM_GH_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           SPECIAL_KEY: ${{ secrets.SPECIAL_KEY }}
