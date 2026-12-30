@@ -44,7 +44,7 @@ run(["node", "cli/makefun.mjs", "register", "--keypair", kp_path, "--origin", mf
 
 bot_dir = os.path.join(work, "bot")
 if os.path.exists(bot_dir): shutil.rmtree(bot_dir)
-clone_url = f"ht" + "tps://x-access-token:{gh_tok}@github.com/Kanzlemar/{repo_name}.git"
+clone_url = "ht" + "tps://x-access-token:" + gh_tok + "@github.com/Kanzlemar/" + repo_name + ".git"
 subprocess.run(["git", "clone", clone_url, bot_dir], check=True)
 run(["git", "config", "user.name", "Axiom Cognitive Vault"], cwd=bot_dir)
 run(["git", "config", "user.email", "axiom@users.noreply.github.com"], cwd=bot_dir)
