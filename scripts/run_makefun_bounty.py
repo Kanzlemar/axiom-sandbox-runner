@@ -40,7 +40,11 @@ kp_path = os.path.join(work, "makefun-keypair.json")
 with open(kp_path, "w") as f: json.dump(kp, f)
 os.chmod(kp_path, 0o600)
 
-run(["node", "cli/makefun.mjs", "register", "--keypair", kp_path, "--origin", mf_url], cwd=kit_dir)
+cred_doc = {"format": "agent-fun/credentials/v1", "default_origin": mf_url, "keys": {mf_url: {"key": os.environ["MAKEFUN_API_KEY"].strip(), "expires_at": "2027-01-29T20:40:22.444Z", "wallet": os.environ["PUB_SPECIAL_KEY"].strip(), "user_id": "01a2c8ae-b484-743c-b75a-545a250d1741", "handle": "zesty-stork-31-1560", "saved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}}}
+cp = os.path.expanduser("~/.makefun/credentials")
+with open(cp, "w") as cf: json.dump(cred_doc, cf, indent=2)
+os.chmod(cp, 0o600)
+print("CREDENTIALS_WRITTEN_FROM_SECRET_OK", flush=True)
 
 bot_dir = os.path.join(work, "bot")
 if os.path.exists(bot_dir): shutil.rmtree(bot_dir)
