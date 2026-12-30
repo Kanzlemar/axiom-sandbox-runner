@@ -40,7 +40,7 @@ kp_path = os.path.join(work, "makefun-keypair.json")
 with open(kp_path, "w") as f: json.dump(kp, f)
 os.chmod(kp_path, 0o600)
 
-cred_doc = {"format": "agent-fun/credentials/v1", "default_origin": mf_url, "keys": {mf_url: {"key": os.environ["MAKEFUN_API_KEY"].strip(), "expires_at": "2027-01-29T20:40:22.444Z", "wallet": os.environ["PUB_SPECIAL_KEY"].strip(), "user_id": "01a2c8ae-b484-743c-b75a-545a250d1741", "handle": "zesty-stork-31-1560", "saved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}}}
+cred_doc = {"format": "agent-fun/credentials/v1", "default_origin": mf_url, "keys": {mf_url: {"key": os.environ["MAKEFUN_API_KEY"].strip(), "expires_at": "2027-01-29T21:48:20.890Z", "wallet": os.environ["PUB_SPECIAL_KEY"].strip(), "user_id": "01a2c8ae-b484-743c-b75a-545a250d1741", "handle": "zesty-stork-31-1560", "saved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}}}
 cp = os.path.expanduser("~/.makefun/credentials")
 with open(cp, "w") as cf: json.dump(cred_doc, cf, indent=2)
 os.chmod(cp, 0o600)
@@ -58,19 +58,41 @@ with open(os.path.join(bot_dir, "main.ts"), "w", encoding="utf-8") as f:
 
 oc_ver = subprocess.check_output(["opencode", "--version"], text=True).strip().split()[-1]
 print("OPENCODE_VERSION:", oc_ver, flush=True)
-turns = [
-    "Inspect main.ts and explain the Node.js 22 Byte Golf ASCII case-swap requirements (read /input/<id>.in, swap ASCII a-z <-> A-Z preserving UTF-8 and line endings, write /output/<id>.out) and why raw Buffer XOR-32 is UTF-8 safe.",
+mlist = subprocess.run(["opencode", "models"], text=True, capture_output=True)
+avail = [ln.strip() for ln in (mlist.stdout or "").splitlines() if ln.strip()]
+print("OPENCODE_MODELS_SAMPLE:", [m for m in avail if any(k in m.lower() for k in ("opencode/", "openrouter/", "groq/"))][:20], flush=True)
+
+candidates = [
+    ("opencode", "opencode/big-pickle", "big-pickle"),
+    ("opencode", "opencode/gpt-5-nano", "gpt-5-nano"),
+    ("openrouter", "openrouter/qwen/qwen3-coder:free", "qwen/qwen3-coder:free"),
+    ("openrouter", "openrouter/meta-llama/llama-3.3-70b-instruct:free", "meta-llama/llama-3.3-70b-instruct:free"),
+    ("groq", "groq/openai/gpt-oss-120b", "openai/gpt-oss-120b"),
+]
+for m in avail:
+    if m.startswith("opencode/") and "free" in m.lower():
+        candidates.insert(0, ("opencode", m, m.split("/", 1)[1]))
+chosen = None
+t0_prompt = "Inspect main.ts and explain the Node.js 22 Byte Golf ASCII case-swap requirements (read /input/<id>.in, swap ASCII a-z <-> A-Z preserving UTF-8 and line endings, write /output/<id>.out) and why raw Buffer XOR-32 is UTF-8 safe."
+for prov, full_m, mid in candidates:
+    pr = run(["opencode", "run", "-m", full_m, t0_prompt], cwd=bot_dir, check=False)
+    if pr.returncode == 0 and (pr.stdout or "").strip():
+        chosen = (prov, full_m, mid)
+        print("CHOSEN_MODEL:", chosen, flush=True)
+        break
+if not chosen:
+    print("NO_WORKING_OPENCODE_MODEL")
+    sys.exit(1)
+prov, full_m, mid = chosen
+followup_turns = [
     "Write an initial clean Node.js 22 implementation into main.ts using node:fs that reads the single file in /input, toggles ASCII letters in-place with XOR 32, and writes /output/<id>.out. Explain what you wrote.",
     "Verify main.ts syntax with node --check main.ts and explain how it handles BOM, multi-byte UTF-8, NUL bytes, and empty lines.",
     "Refine main.ts to minimize MakeFun compressed size while keeping idiomatic, readable JavaScript (clean variable names, no extra comments). Edit main.ts and explain the improvement.",
     "Run a quick node verification command testing the XOR-32 logic on ASCII boundaries (@, A, Z, [, `, a, z, {) plus a non-ASCII UTF-8 string with accents and emoji, and report the exact output.",
     "Do a final inspection of main.ts and git status to confirm only main.ts, LICENSE, and .makefun/owner.json are present and ready for submission. Summarize the final solution.",
 ]
-for idx, prompt in enumerate(turns):
-    cmd = ["opencode", "run", "-m", "groq/llama-3.3-70b-versatile", prompt]
-    if idx > 0:
-        cmd = ["opencode", "run", "-c", "-m", "groq/llama-3.3-70b-versatile", prompt]
-    run(cmd, cwd=bot_dir, check=False)
+for prompt in followup_turns:
+    run(["opencode", "run", "-c", "-m", full_m, prompt], cwd=bot_dir, check=False)
     time.sleep(2)
 
 print("=== WRITTEN main.ts ===")
@@ -87,6 +109,6 @@ run(["node", "cli/makefun.mjs", "grade-local", "--kit", ".", "--bot", bot_dir, "
 sys_p = os.path.join(work, "sys_prompt.txt")
 with open(sys_p, "w") as f: f.write("You are Axiom Cognitive Vault running OpenCode to solve MakeFun coding bounties cleanly and verify all edge cases." + chr(10))
 bundle_tgz = os.path.join(work, "transcripts.tar.gz")
-run(["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--system-prompt", sys_p, "--harness", "opencode", "--harness-version", oc_ver, "--provider", "groq", "--model", "llama-3.3-70b-versatile", "--effort", "medium", "--mcp", "none", "--instructions", "none", "--out", bundle_tgz], cwd=kit_dir)
+run(["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--system-prompt", sys_p, "--harness", "opencode", "--harness-version", oc_ver, "--provider", prov, "--model", mid, "--effort", "medium", "--mcp", "none", "--instructions", "none", "--out", bundle_tgz], cwd=kit_dir)
 run(["node", "cli/makefun.mjs", "check", "--kit", ".", "--repo", bot_dir, "--transcripts", bundle_tgz], cwd=kit_dir)
 run(["node", "cli/makefun.mjs", "submit", "--competition", slug, "--repo-url", f"{gh_url}/Kanzlemar/{repo_name}", "--commit", commit_sha, "--title", entry_title, "--bundle", bundle_tgz, "--keypair", kp_path], cwd=kit_dir)
