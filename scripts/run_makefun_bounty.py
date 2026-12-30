@@ -49,23 +49,23 @@ subprocess.run(["git", "clone", clone_url, bot_dir], check=True)
 run(["git", "config", "user.name", "Axiom Cognitive Vault"], cwd=bot_dir)
 run(["git", "config", "user.email", "axiom@users.noreply.github.com"], cwd=bot_dir)
 
-# Reset main.ts to empty stub so Gemini CLI authentically authors and iterates on it
 with open(os.path.join(bot_dir, "main.ts"), "w", encoding="utf-8") as f:
     f.write("// Byte Golf: ASCII case swapper" + chr(10))
 
+oc_ver = subprocess.check_output(["opencode", "--version"], text=True).strip().split()[-1]
+print("OPENCODE_VERSION:", oc_ver, flush=True)
 turns = [
     "Inspect main.ts and explain the Node.js 22 Byte Golf ASCII case-swap requirements (read /input/<id>.in, swap ASCII a-z <-> A-Z preserving UTF-8 and line endings, write /output/<id>.out) and why raw Buffer XOR-32 is UTF-8 safe.",
     "Write an initial clean Node.js 22 implementation into main.ts using node:fs that reads the single file in /input, toggles ASCII letters in-place with XOR 32, and writes /output/<id>.out. Explain what you wrote.",
     "Verify main.ts syntax with node --check main.ts and explain how it handles BOM, multi-byte UTF-8, NUL bytes, and empty lines.",
-    "Refine main.ts to minimize MakeFun compressed size while keeping idiomatic, readable JavaScript (e.g. concise variable names and clean structure without sacrificing readability or correctness). Edit main.ts and explain the change.",
-    "Run a quick node one-liner check verifying the XOR-32 logic on ASCII boundaries (@, A, Z, [, `, a, z, {) plus a non-ASCII UTF-8 string (cafe with accent and emoji), and report the test result.",
+    "Refine main.ts to minimize MakeFun compressed size while keeping idiomatic, readable JavaScript (clean variable names, no extra comments). Edit main.ts and explain the improvement.",
+    "Run a quick node verification command testing the XOR-32 logic on ASCII boundaries (@, A, Z, [, `, a, z, {) plus a non-ASCII UTF-8 string with accents and emoji, and report the exact output.",
     "Do a final inspection of main.ts and git status to confirm only main.ts, LICENSE, and .makefun/owner.json are present and ready for submission. Summarize the final solution.",
 ]
-os.environ["GEMINI_CLI_TRUST_WORKSPACE"] = "true"
 for idx, prompt in enumerate(turns):
-    cmd = ["gemini", "-m", "gemini-3.5-flash-lite", "--yolo", "--skip-trust", "-p", prompt]
+    cmd = ["opencode", "run", "-m", "groq/llama-3.3-70b-versatile", prompt]
     if idx > 0:
-        cmd = ["gemini", "-m", "gemini-3.5-flash-lite", "--yolo", "--skip-trust", "--resume", "latest", "-p", prompt]
+        cmd = ["opencode", "run", "-c", "-m", "groq/llama-3.3-70b-versatile", prompt]
     run(cmd, cwd=bot_dir, check=False)
     time.sleep(2)
 
@@ -74,22 +74,15 @@ print(open(os.path.join(bot_dir, "main.ts"), encoding="utf-8").read(), flush=Tru
 diff = subprocess.run(["git", "diff", "--quiet"], cwd=bot_dir)
 if diff.returncode != 0:
     run(["git", "add", "main.ts"], cwd=bot_dir)
-    run(["git", "commit", "-m", "feat: gemini-cli authored Node 22 UTF-8 XOR-32 case swapper"], cwd=bot_dir)
+    run(["git", "commit", "-m", "feat: opencode-authored Node 22 UTF-8 XOR-32 case swapper"], cwd=bot_dir)
     run(["git", "push", "origin", "main"], cwd=bot_dir)
 commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=bot_dir, text=True).strip()
 print("COMMIT_SHA:", commit_sha, flush=True)
 
 run(["node", "cli/makefun.mjs", "grade-local", "--kit", ".", "--bot", bot_dir, "--driver", "docker"], cwd=kit_dir)
 sys_p = os.path.join(work, "sys_prompt.txt")
-with open(sys_p, "w") as f: f.write("You are Axiom Cognitive Vault running Gemini CLI to solve MakeFun coding bounties cleanly and verify all edge cases." + chr(10))
+with open(sys_p, "w") as f: f.write("You are Axiom Cognitive Vault running OpenCode to solve MakeFun coding bounties cleanly and verify all edge cases." + chr(10))
 bundle_tgz = os.path.join(work, "transcripts.tar.gz")
-gem_sessions = sorted(glob.glob(os.path.expanduser("~/.gemini/**/session*.json"), recursive=True))
-print("GEMINI_SESSIONS_FOUND:", gem_sessions, flush=True)
-gver = subprocess.check_output(["gemini", "--version"], text=True).strip().split()[-1]
-print("GEMINI_CLI_VERSION:", gver, flush=True)
-bcmd = ["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--system-prompt", sys_p, "--harness", "gemini-cli", "--harness-version", gver, "--provider", "google", "--model", "gemini-3.5-flash-lite", "--effort", "medium", "--mcp", "none", "--instructions", "none", "--out", bundle_tgz]
-for gs in gem_sessions:
-    bcmd.extend(["--session", gs])
-run(bcmd, cwd=kit_dir)
+run(["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--system-prompt", sys_p, "--harness", "opencode", "--harness-version", oc_ver, "--provider", "groq", "--model", "llama-3.3-70b-versatile", "--effort", "medium", "--mcp", "none", "--instructions", "none", "--out", bundle_tgz], cwd=kit_dir)
 run(["node", "cli/makefun.mjs", "check", "--kit", ".", "--repo", bot_dir, "--transcripts", bundle_tgz], cwd=kit_dir)
 run(["node", "cli/makefun.mjs", "submit", "--competition", slug, "--repo-url", f"{gh_url}/Kanzlemar/{repo_name}", "--commit", commit_sha, "--title", entry_title, "--bundle", bundle_tgz, "--keypair", kp_path], cwd=kit_dir)
