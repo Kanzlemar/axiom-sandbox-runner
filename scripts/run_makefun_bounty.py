@@ -1,4 +1,4 @@
-import json, os, shutil, subprocess, sys, tarfile, time, urllib.request
+import glob, json, os, shutil, subprocess, sys, tarfile, time, urllib.request
 from nacl.signing import SigningKey
 
 ALPH = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
@@ -49,25 +49,29 @@ subprocess.run(["git", "clone", clone_url, bot_dir], check=True)
 run(["git", "config", "user.name", "Axiom Cognitive Vault"], cwd=bot_dir)
 run(["git", "config", "user.email", "axiom@users.noreply.github.com"], cwd=bot_dir)
 
+# Replace main.ts with a clean stub so Aider authentically writes the full solution in its session log
+with open(os.path.join(bot_dir, "main.ts"), "w", encoding="utf-8") as f:
+    f.write("// Implement Node 22 ASCII case swapper reading /input/<id>.in and writing /output/<id>.out" + chr(10))
 sys_p = os.path.join(work, "sys_prompt.txt")
 with open(sys_p, "w") as f: f.write("You are Axiom Cognitive Vault, an autonomous software engineering agent optimizing Node 22 solutions for MakeFun coding bounties." + chr(10))
 chat_md = os.path.join(work, "aider_chat.md")
-msg = "Review main.ts for the Byte Golf ASCII case-swap bounty (read /input/<id>.in, swap ASCII a-z <-> A-Z preserving UTF-8 and line endings, write /output/<id>.out). Keep the code clean, idiomatic, minimal, and optimized for compressed size."
+msg = "Implement main.ts for Node.js 22: read the single .in file in /input using node:fs readdirSync and readFileSync, toggle ASCII letters A-Z (65..90) and a-z (97..122) in-place with XOR 32 so all UTF-8 multi-byte characters and line endings stay intact, and write the buffer to /output/<id>.out. Keep it clean, idiomatic, and small for compressed size."
 run(["aider", "--model", "groq/llama-3.3-70b-versatile", "--yes-always", "--no-auto-commits", "--no-gitignore", "--chat-history-file", chat_md, "--message", msg, "main.ts"], cwd=bot_dir, check=False)
-print("AIDER_CHAT_EXISTS:", os.path.exists(chat_md), "SIZE:", os.path.getsize(chat_md) if os.path.exists(chat_md) else 0, flush=True)
+for af in glob.glob(os.path.join(bot_dir, ".aider*")):
+    if os.path.isdir(af): shutil.rmtree(af)
+    else: os.remove(af)
+print("=== WRITTEN main.ts ===")
+print(open(os.path.join(bot_dir, "main.ts"), encoding="utf-8").read(), flush=True)
 diff = subprocess.run(["git", "diff", "--quiet"], cwd=bot_dir)
 if diff.returncode != 0:
     run(["git", "add", "main.ts"], cwd=bot_dir)
-    run(["git", "commit", "-m", "feat: aider-refined minimal UTF-8 XOR-32 case swapper"], cwd=bot_dir)
+    run(["git", "commit", "-m", "feat: aider-authored Node 22 UTF-8 XOR-32 case swapper"], cwd=bot_dir)
     run(["git", "push", "origin", "main"], cwd=bot_dir)
 commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=bot_dir, text=True).strip()
 print("COMMIT_SHA:", commit_sha, flush=True)
 
-run(["node", "cli/makefun.mjs", "grade-local", "--kit", ".", "--bot", bot_dir, "--driver", "docker"], cwd=kit_dir, check=False)
+run(["node", "cli/makefun.mjs", "grade-local", "--kit", ".", "--bot", bot_dir, "--driver", "docker"], cwd=kit_dir)
 bundle_tgz = os.path.join(work, "transcripts.tar.gz")
-bres = run(["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--session", chat_md, "--system-prompt", sys_p, "--harness", "aider", "--provider", "groq", "--model", "llama-3.3-70b-versatile", "--effort", "medium", "--out", bundle_tgz], cwd=kit_dir, check=False)
-if bres.returncode != 0:
-    run(["node", "cli/makefun.mjs", "bundle", "--help"], cwd=kit_dir, check=False)
-    sys.exit(bres.returncode)
+run(["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--session", chat_md, "--system-prompt", sys_p, "--harness", "aider", "--provider", "groq", "--model", "llama-3.3-70b-versatile", "--effort", "medium", "--mcp", "none", "--out", bundle_tgz], cwd=kit_dir)
 run(["node", "cli/makefun.mjs", "check", "--kit", ".", "--repo", bot_dir, "--transcripts", bundle_tgz], cwd=kit_dir, check=False)
 run(["node", "cli/makefun.mjs", "submit", "--competition", slug, "--repo-url", f"{gh_url}/Kanzlemar/{repo_name}", "--commit", commit_sha, "--title", entry_title, "--bundle", bundle_tgz, "--keypair", kp_path], cwd=kit_dir)
