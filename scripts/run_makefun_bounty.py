@@ -10,7 +10,7 @@ def b58d(t):
     return (bytes([0]) * pad) + raw
 
 def run(cmd, cwd=None, check=True, env=None):
-    print("$ " + " ".join(cmd), flush=True)
+    print("$ " + " ".join(cmd[:6]) + (" ..." if len(cmd) > 6 else ""), flush=True)
     p = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True, env=env)
     if p.stdout: print(p.stdout[-2500:], flush=True)
     if p.stderr: print("STDERR_TAIL:", p.stderr[-2500:], flush=True)
@@ -32,6 +32,8 @@ kit_tgz = os.path.join(work, "kit.tar.gz")
 urllib.request.urlretrieve(f"{mf_url}/c/{slug}/kit", kit_tgz)
 with tarfile.open(kit_tgz, "r:gz") as tf: tf.extractall(work)
 kit_dir = os.path.join(work, f"{slug}-kit")
+rules_path = os.path.join(kit_dir, "RULES.txt")
+rules_excerpt = open(rules_path, encoding="utf-8", errors="replace").read()[:3500] if os.path.exists(rules_path) else ""
 
 raw = b58d(os.environ["SPECIAL_KEY"].strip())
 seed = raw[:32]
@@ -53,7 +55,7 @@ subprocess.run(["git", "clone", clone_url, bot_dir], check=True)
 run(["git", "config", "user.name", "Axiom Cognitive Vault"], cwd=bot_dir)
 run(["git", "config", "user.email", "axiom@users.noreply.github.com"], cwd=bot_dir)
 with open(os.path.join(bot_dir, "main.ts"), "w", encoding="utf-8") as f:
-    f.write("// Byte Golf: ASCII case swapper" + chr(10))
+    f.write("// MakeFun autonomous entry" + chr(10))
 
 oc_ver = subprocess.check_output(["opencode", "--version"], text=True).strip().split()[-1]
 print("OPENCODE_VERSION:", oc_ver, flush=True)
@@ -63,13 +65,15 @@ for ek in ("GITHUB_WORKSPACE", "PWD"):
 oc_env["PWD"] = bot_dir
 os.chdir(bot_dir)
 
+ex_dir = os.path.join(kit_dir, "examples")
+t0 = "We are solving MakeFun bounty " + slug + " in /tmp/mf_bot_repo (Node.js 22 main.ts). Read the official RULES.txt excerpt below and explain the exact I/O contract, edge cases, and algorithm plan:" + chr(10) + chr(10) + rules_excerpt
 turns = [
-    "Inspect ./main.ts in the current directory (/tmp/mf_bot_repo) and explain the Node.js 22 Byte Golf ASCII case-swap requirements (read /input/<id>.in, swap ASCII a-z <-> A-Z preserving UTF-8 and line endings, write /output/<id>.out) and why raw Buffer XOR-32 is UTF-8 safe.",
-    "Edit ./main.ts in /tmp/mf_bot_repo to write a clean Node.js 22 implementation using node:fs that reads the single file in /input, toggles ASCII letters in-place with XOR 32, and writes /output/<id>.out. Explain what you wrote.",
-    "Verify ./main.ts syntax with node --check main.ts and explain how it handles BOM, multi-byte UTF-8, NUL bytes, and empty lines.",
-    "Refine ./main.ts in /tmp/mf_bot_repo to minimize MakeFun compressed size while keeping idiomatic, readable JavaScript (clean variable names, no extra comments, direct /input and /output paths). Edit ./main.ts and explain the improvement.",
-    "Run a quick node verification command testing the XOR-32 logic on ASCII boundaries (@, A, Z, [, `, a, z, {) plus a non-ASCII UTF-8 string with accents and emoji, and report the exact output.",
-    "Do a final inspection of ./main.ts and git status in /tmp/mf_bot_repo to confirm only main.ts, LICENSE, and .makefun/owner.json are present and ready for submission. Summarize the final solution.",
+    t0,
+    "Implement a complete, clean, idiomatic Node.js 22 solution in ./main.ts (inside /tmp/mf_bot_repo) using only built-in node:* modules. Explain what you wrote.",
+    "Test ./main.ts syntax with node --check main.ts and inspect the sample inputs/references in " + ex_dir + " to verify our logic matches every public example edge case. Report what you checked.",
+    "Run a quick node test script (without leaving extra files in /tmp/mf_bot_repo) comparing our main.ts transformation against all files in " + ex_dir + "/input vs " + ex_dir + "/reference, and fix any mismatch in ./main.ts. Report the exact pass/fail per example.",
+    "Refine ./main.ts for clarity, performance, and minimal size while keeping 100% correctness on all edge cases (empty lines, UTF-8, BOM, quotes, trailing newlines). Explain your final refinement.",
+    "Run git status in /tmp/mf_bot_repo to confirm only clean repo files (main.ts, LICENSE, .makefun/owner.json) exist and summarize the verified solution ready for submission.",
 ]
 for idx, prompt in enumerate(turns):
     cmd = ["opencode", "run", "-m", "opencode/iceman-free", prompt]
@@ -79,11 +83,11 @@ for idx, prompt in enumerate(turns):
     time.sleep(2)
 
 print("=== WRITTEN main.ts ===")
-print(open(os.path.join(bot_dir, "main.ts"), encoding="utf-8").read(), flush=True)
+print(open(os.path.join(bot_dir, "main.ts"), encoding="utf-8").read()[:2500], flush=True)
 diff = subprocess.run(["git", "diff", "--quiet"], cwd=bot_dir)
 if diff.returncode != 0:
     run(["git", "add", "main.ts"], cwd=bot_dir)
-    run(["git", "commit", "-m", "feat: opencode iceman-free authored Node 22 UTF-8 XOR-32 case swapper"], cwd=bot_dir)
+    run(["git", "commit", "-m", f"feat: opencode iceman-free authored solution for {slug}"], cwd=bot_dir)
     run(["git", "push", "origin", "main"], cwd=bot_dir)
 commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=bot_dir, text=True).strip()
 print("COMMIT_SHA:", commit_sha, flush=True)
