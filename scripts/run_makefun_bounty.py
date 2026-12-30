@@ -75,13 +75,17 @@ for ek in ("GITHUB_WORKSPACE", "PWD"):
 oc_env["PWD"] = bot_dir
 os.chdir(bot_dir)
 
+kit_ref = os.path.join(bot_dir, ".kit_ref")
+os.makedirs(kit_ref, exist_ok=True)
+if os.path.exists(rules_path): shutil.copy2(rules_path, os.path.join(kit_ref, "RULES.txt"))
 ex_dir = os.path.join(kit_dir, "examples")
-t0 = "We are solving MakeFun bounty " + slug + " in /tmp/mf_bot_repo (Node.js 22 main.ts). Read the official RULES.txt excerpt below and explain the exact I/O contract, edge cases, and algorithm plan:" + chr(10) + chr(10) + rules_excerpt
+has_examples = os.path.isdir(os.path.join(ex_dir, "input"))
+t0 = "We are solving MakeFun bounty " + slug + " in /tmp/mf_bot_repo (Node.js 22 main.ts). Read ./.kit_ref/RULES.txt (local copy of the full official rules inside this directory; do NOT access /tmp/mf_work_run) and explain the exact deliverables, out/ files, screenshot rules (if any), and implementation plan."
 turns = [
     t0,
     "Implement a complete, polished, original Node.js 22 solution in ./main.ts (and any required static assets/screenshots in /tmp/mf_bot_repo per RULES.txt; google-chrome is installed if browser screenshots are required). Explain what you built.",
-    "Test ./main.ts syntax with node --check main.ts and inspect the sample inputs/references in " + ex_dir + " to verify our logic matches every public example edge case. Report what you checked.",
-    "Run a quick node test script (without leaving extra files in /tmp/mf_bot_repo) comparing our main.ts transformation against all files in " + ex_dir + "/input vs " + ex_dir + "/reference, and fix any mismatch in ./main.ts. Report the exact pass/fail per example.",
+    "Verify ./main.ts with node --check main.ts and run node main.ts (or verify against ./.kit_ref/RULES.txt requirements, generating any required static game files and real headless google-chrome screenshots if this is a game bounty). Report what you verified.",
+    "Fix any gaps against ./.kit_ref/RULES.txt (for games: ensure desktop browser static HTML5/Canvas playability with zero network calls, keyboard+mouse controls, physics/brush trail/house/hammer/end HUD, and real Chrome screenshots in the exact filenames required). Report every check verified.",
     "Refine ./main.ts for clarity, performance, and minimal size while keeping 100% correctness on all edge cases (empty lines, UTF-8, BOM, quotes, trailing newlines). Explain your final refinement.",
     "Run git status in /tmp/mf_bot_repo to confirm only clean repo files (main.ts, LICENSE, .makefun/owner.json) exist and summarize the verified solution ready for submission.",
 ]
@@ -94,15 +98,16 @@ for idx, prompt in enumerate(turns):
 
 print("=== WRITTEN main.ts ===")
 print(open(os.path.join(bot_dir, "main.ts"), encoding="utf-8").read()[:2500], flush=True)
-diff = subprocess.run(["git", "diff", "--quiet"], cwd=bot_dir)
-if diff.returncode != 0:
+if os.path.exists(kit_ref): shutil.rmtree(kit_ref)
+diff = subprocess.run(["git", "status", "--porcelain"], cwd=bot_dir, text=True, capture_output=True)
+if (diff.stdout or "").strip():
     run(["git", "add", "-A"], cwd=bot_dir)
     run(["git", "commit", "-m", f"feat: opencode iceman-free authored solution for {slug}"], cwd=bot_dir)
     run(["git", "push", "origin", "main"], cwd=bot_dir)
 commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=bot_dir, text=True).strip()
 print("COMMIT_SHA:", commit_sha, flush=True)
 
-run(["node", "cli/makefun.mjs", "grade-local", "--kit", ".", "--bot", bot_dir, "--driver", "docker"], cwd=kit_dir)
+if has_examples: run(["node", "cli/makefun.mjs", "grade-local", "--kit", ".", "--bot", bot_dir, "--driver", "docker"], cwd=kit_dir)
 sys_p = os.path.join(work, "sys_prompt.txt")
 with open(sys_p, "w") as f: f.write("You are Axiom Cognitive Vault running OpenCode to solve MakeFun coding bounties cleanly and verify all edge cases." + chr(10))
 bundle_tgz = os.path.join(work, "transcripts.tar.gz")
