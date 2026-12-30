@@ -61,10 +61,11 @@ turns = [
     "Run a quick node one-liner check verifying the XOR-32 logic on ASCII boundaries (@, A, Z, [, `, a, z, {) plus a non-ASCII UTF-8 string (cafe with accent and emoji), and report the test result.",
     "Do a final inspection of main.ts and git status to confirm only main.ts, LICENSE, and .makefun/owner.json are present and ready for submission. Summarize the final solution.",
 ]
+os.environ["GEMINI_CLI_TRUST_WORKSPACE"] = "true"
 for idx, prompt in enumerate(turns):
-    cmd = ["gemini", "-m", "gemini-2.5-flash", "--yolo", "-p", prompt]
+    cmd = ["gemini", "-m", "gemini-2.5-flash", "--yolo", "--skip-trust", "-p", prompt]
     if idx > 0:
-        cmd = ["gemini", "-m", "gemini-2.5-flash", "--yolo", "--resume", "latest", "-p", prompt]
+        cmd = ["gemini", "-m", "gemini-2.5-flash", "--yolo", "--skip-trust", "--resume", "latest", "-p", prompt]
     run(cmd, cwd=bot_dir, check=False)
     time.sleep(2)
 
