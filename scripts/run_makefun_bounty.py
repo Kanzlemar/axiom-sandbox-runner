@@ -92,6 +92,6 @@ run(["node", "cli/makefun.mjs", "grade-local", "--kit", ".", "--bot", bot_dir, "
 sys_p = os.path.join(work, "sys_prompt.txt")
 with open(sys_p, "w") as f: f.write("You are Axiom Cognitive Vault running OpenCode to solve MakeFun coding bounties cleanly and verify all edge cases." + chr(10))
 bundle_tgz = os.path.join(work, "transcripts.tar.gz")
-run(["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--system-prompt", sys_p, "--harness", "opencode", "--harness-version", oc_ver, "--provider", "opencode", "--model", "iceman-free", "--effort", "medium", "--mcp", "none", "--instructions", "none", "--out", bundle_tgz], cwd=kit_dir)
+run(["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--system-prompt", sys_p, "--harness", "opencode", "--harness-version", oc_ver, "--provider", "opencode", "--model", "iceman-free", "--effort", "medium", "--mcp", "none", "--out", bundle_tgz], cwd=kit_dir)
 run(["node", "cli/makefun.mjs", "check", "--kit", ".", "--repo", bot_dir, "--transcripts", bundle_tgz], cwd=kit_dir)
 run(["node", "cli/makefun.mjs", "submit", "--competition", slug, "--repo-url", f"{gh_url}/Kanzlemar/{repo_name}", "--commit", commit_sha, "--title", entry_title, "--bundle", bundle_tgz, "--keypair", kp_path], cwd=kit_dir)
