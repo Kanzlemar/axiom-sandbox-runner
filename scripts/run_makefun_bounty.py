@@ -12,7 +12,7 @@ def b58d(t):
 def run(cmd, cwd=None, check=True, env=None):
     print("$ " + " ".join(cmd[:6]) + (" ..." if len(cmd) > 6 else ""), flush=True)
     p = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True, env=env)
-    if p.stdout: print(p.stdout[-2500:], flush=True)
+    if p.stdout: print(p.stdout[-8000:], flush=True)
     if p.stderr: print("STDERR_TAIL:", p.stderr[-2500:], flush=True)
     if check and p.returncode != 0: sys.exit(p.returncode)
     return p
@@ -78,6 +78,9 @@ os.chdir(bot_dir)
 starter_dir = os.path.join(kit_dir, "starter")
 has_starter = os.path.isdir(starter_dir)
 if has_starter:
+    for old_d in ("game", "screenshots"):
+        odp = os.path.join(bot_dir, old_d)
+        if os.path.isdir(odp): shutil.rmtree(odp)
     for root, dirs, files in os.walk(starter_dir):
         rel_r = os.path.relpath(root, starter_dir)
         dst_r = bot_dir if rel_r == "." else os.path.join(bot_dir, rel_r)
@@ -105,7 +108,7 @@ if has_starter:
         "We are solving MakeFun game bounty " + slug + " in /tmp/mf_bot_repo. Read ./.kit_ref/RULES.txt and inspect the starter files now in this repo (do NOT access /tmp/mf_work_run). Explain the exact game/, screenshots/, and main.ts buildDossier contract and your modular architecture.",
         "Build the core curling game state and physics modules inside ./game/ (e.g. state.js and physics.js): complete multi-end curling rules, hammer/last-stone advantage, realistic slide/curl/friction/stone-to-stone collisions, and active sweeping brush mechanics. Write the files and explain them.",
         "Build the rendering, UI, HTML, CSS, and entry loop inside ./game/ (index.html, style.css, render.js, ui.js, main.js): crisp top-down ice sheet with house rings, red and yellow stones with handles, glowing ice brush trail when sweeping, live end/hammer/score HUD, aim/power/spin indicator, keyboard+mouse controls, and zero network requests. Also add a URL query flag like ?demo=midend so screenshots can capture an exciting mid-end state with stones from both teams in the house and an active brush trail. Write all files and explain them.",
-        "Verify ./main.ts and ./vendor/makefun-game.ts work cleanly with our new ./game/ files, and refine ./game/ styling/rendering so the curling sheet, stones, brush trail, and end/hammer/score HUD look sharp and unmistakable at 1280x800 desktop resolution.",
+        "Update ./main.ts (and ./shots.json if used) directly via your file editing tool so every non-starter file is cleanly authored in this session, verify ./vendor/makefun-game.ts compatibility, and refine ./game/ rendering so the sheet, house, red/yellow stones, brush trail, and end/hammer/score HUD look crisp at 1280x800.",
         "Capture 3 original real desktop screenshots of our running game into ./screenshots/ (replacing all starter screenshots) by starting a local Node static server for ./game/ in the background, running google-chrome --headless=new --no-sandbox --disable-gpu --window-size=1280,800 --virtual-time-budget=3000 --screenshot=... on our game views (cover showing full top-down sheet with house, stones from both teams, brush trail, and end/hammer/score HUD; plus delivery/aiming view and end-scoring view), then killing the server. Verify the PNGs are non-empty and within screenshot caps in ./.kit_ref/RULES.txt.",
         "Run MAKEFUN_OUTPUT_DIR=/tmp/mf_test_out node main.ts to verify our buildDossier output (game/, screenshots/, dossier.json <= 1.5 MiB), fix any issue in ./main.ts or ./game/ or ./screenshots/, and remove /tmp/mf_test_out. Report the exact output sizes.",
         "Run git status in /tmp/mf_bot_repo to verify all game/, screenshots/, main.ts, vendor/, README.md, LICENSE, and .makefun/owner.json files are clean with no temp artifacts, and summarize the completed curling game entry.",
