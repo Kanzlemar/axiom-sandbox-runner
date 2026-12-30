@@ -33,7 +33,7 @@ urllib.request.urlretrieve(f"{mf_url}/c/{slug}/kit", kit_tgz)
 with tarfile.open(kit_tgz, "r:gz") as tf: tf.extractall(work)
 kit_dir = os.path.join(work, f"{slug}-kit")
 rules_path = os.path.join(kit_dir, "RULES.txt")
-rules_excerpt = open(rules_path, encoding="utf-8", errors="replace").read()[:3500] if os.path.exists(rules_path) else ""
+rules_excerpt = open(rules_path, encoding="utf-8", errors="replace").read()[:6500] if os.path.exists(rules_path) else ""
 
 raw = b58d(os.environ["SPECIAL_KEY"].strip())
 seed = raw[:32]
@@ -79,7 +79,7 @@ ex_dir = os.path.join(kit_dir, "examples")
 t0 = "We are solving MakeFun bounty " + slug + " in /tmp/mf_bot_repo (Node.js 22 main.ts). Read the official RULES.txt excerpt below and explain the exact I/O contract, edge cases, and algorithm plan:" + chr(10) + chr(10) + rules_excerpt
 turns = [
     t0,
-    "Implement a complete, clean, idiomatic Node.js 22 solution in ./main.ts (inside /tmp/mf_bot_repo) using only built-in node:* modules. Explain what you wrote.",
+    "Implement a complete, polished, original Node.js 22 solution in ./main.ts (and any required static assets/screenshots in /tmp/mf_bot_repo per RULES.txt; google-chrome is installed if browser screenshots are required). Explain what you built.",
     "Test ./main.ts syntax with node --check main.ts and inspect the sample inputs/references in " + ex_dir + " to verify our logic matches every public example edge case. Report what you checked.",
     "Run a quick node test script (without leaving extra files in /tmp/mf_bot_repo) comparing our main.ts transformation against all files in " + ex_dir + "/input vs " + ex_dir + "/reference, and fix any mismatch in ./main.ts. Report the exact pass/fail per example.",
     "Refine ./main.ts for clarity, performance, and minimal size while keeping 100% correctness on all edge cases (empty lines, UTF-8, BOM, quotes, trailing newlines). Explain your final refinement.",
@@ -96,8 +96,7 @@ print("=== WRITTEN main.ts ===")
 print(open(os.path.join(bot_dir, "main.ts"), encoding="utf-8").read()[:2500], flush=True)
 diff = subprocess.run(["git", "diff", "--quiet"], cwd=bot_dir)
 if diff.returncode != 0:
-    run(["git", "add", "main.ts"], cwd=bot_dir)
-    if os.path.exists(os.path.join(bot_dir, "README.md")): run(["git", "add", "README.md"], cwd=bot_dir)
+    run(["git", "add", "-A"], cwd=bot_dir)
     run(["git", "commit", "-m", f"feat: opencode iceman-free authored solution for {slug}"], cwd=bot_dir)
     run(["git", "push", "origin", "main"], cwd=bot_dir)
 commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=bot_dir, text=True).strip()
