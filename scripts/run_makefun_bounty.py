@@ -63,9 +63,9 @@ turns = [
 ]
 os.environ["GEMINI_CLI_TRUST_WORKSPACE"] = "true"
 for idx, prompt in enumerate(turns):
-    cmd = ["gemini", "-m", "gemini-2.5-flash", "--yolo", "--skip-trust", "-p", prompt]
+    cmd = ["gemini", "-m", "gemini-3.5-flash-lite", "--yolo", "--skip-trust", "-p", prompt]
     if idx > 0:
-        cmd = ["gemini", "-m", "gemini-2.5-flash", "--yolo", "--skip-trust", "--resume", "latest", "-p", prompt]
+        cmd = ["gemini", "-m", "gemini-3.5-flash-lite", "--yolo", "--skip-trust", "--resume", "latest", "-p", prompt]
     run(cmd, cwd=bot_dir, check=False)
     time.sleep(2)
 
@@ -85,7 +85,9 @@ with open(sys_p, "w") as f: f.write("You are Axiom Cognitive Vault running Gemin
 bundle_tgz = os.path.join(work, "transcripts.tar.gz")
 gem_sessions = sorted(glob.glob(os.path.expanduser("~/.gemini/**/session*.json"), recursive=True))
 print("GEMINI_SESSIONS_FOUND:", gem_sessions, flush=True)
-bcmd = ["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--system-prompt", sys_p, "--effort", "medium", "--mcp", "none", "--instructions", "none", "--out", bundle_tgz]
+gver = subprocess.check_output(["gemini", "--version"], text=True).strip().split()[-1]
+print("GEMINI_CLI_VERSION:", gver, flush=True)
+bcmd = ["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--system-prompt", sys_p, "--harness", "gemini-cli", "--harness-version", gver, "--provider", "google", "--model", "gemini-3.5-flash-lite", "--effort", "medium", "--mcp", "none", "--instructions", "none", "--out", bundle_tgz]
 for gs in gem_sessions:
     bcmd.extend(["--session", gs])
 run(bcmd, cwd=kit_dir)
