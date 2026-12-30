@@ -56,6 +56,16 @@ run(["git", "config", "user.name", "Axiom Cognitive Vault"], cwd=bot_dir)
 run(["git", "config", "user.email", "axiom@users.noreply.github.com"], cwd=bot_dir)
 with open(os.path.join(bot_dir, "main.ts"), "w", encoding="utf-8") as f:
     f.write("// MakeFun autonomous entry" + chr(10))
+try:
+    req_d = json.loads(urllib.request.urlopen(f"{mf_url}/api/competitions/{slug}/requirements", timeout=15).read().decode("utf-8"))
+    rtpl = ((req_d.get("how_to_submit") or {}).get("readme_template"))
+    if isinstance(rtpl, dict): rtpl = rtpl.get("template") or rtpl.get("markdown") or rtpl.get("content") or ""
+    if isinstance(rtpl, str) and rtpl.strip():
+        rm = rtpl.replace("{owner}", "Kanzlemar").replace("{repo}", repo_name).replace("{summary}", entry_title)
+        with open(os.path.join(bot_dir, "README.md"), "w", encoding="utf-8") as rf: rf.write(rm)
+        print("WROTE_README_FROM_TEMPLATE: len=", len(rm), flush=True)
+except Exception as rexc:
+    print("README_TPL_WARN:", str(rexc)[:120], flush=True)
 
 oc_ver = subprocess.check_output(["opencode", "--version"], text=True).strip().split()[-1]
 print("OPENCODE_VERSION:", oc_ver, flush=True)
@@ -87,6 +97,7 @@ print(open(os.path.join(bot_dir, "main.ts"), encoding="utf-8").read()[:2500], fl
 diff = subprocess.run(["git", "diff", "--quiet"], cwd=bot_dir)
 if diff.returncode != 0:
     run(["git", "add", "main.ts"], cwd=bot_dir)
+    if os.path.exists(os.path.join(bot_dir, "README.md")): run(["git", "add", "README.md"], cwd=bot_dir)
     run(["git", "commit", "-m", f"feat: opencode iceman-free authored solution for {slug}"], cwd=bot_dir)
     run(["git", "push", "origin", "main"], cwd=bot_dir)
 commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=bot_dir, text=True).strip()
