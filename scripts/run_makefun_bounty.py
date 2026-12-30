@@ -49,29 +49,39 @@ subprocess.run(["git", "clone", clone_url, bot_dir], check=True)
 run(["git", "config", "user.name", "Axiom Cognitive Vault"], cwd=bot_dir)
 run(["git", "config", "user.email", "axiom@users.noreply.github.com"], cwd=bot_dir)
 
-# Replace main.ts with a clean stub so Aider authentically writes the full solution in its session log
+# Reset main.ts to empty stub so Gemini CLI authentically authors and iterates on it
 with open(os.path.join(bot_dir, "main.ts"), "w", encoding="utf-8") as f:
-    f.write("// Implement Node 22 ASCII case swapper reading /input/<id>.in and writing /output/<id>.out" + chr(10))
-sys_p = os.path.join(work, "sys_prompt.txt")
-with open(sys_p, "w") as f: f.write("You are Axiom Cognitive Vault, an autonomous software engineering agent optimizing Node 22 solutions for MakeFun coding bounties." + chr(10))
-chat_md = os.path.join(work, "aider_chat.md")
-msg = "Implement main.ts for Node.js 22: read the single .in file in /input using node:fs readdirSync and readFileSync, toggle ASCII letters A-Z (65..90) and a-z (97..122) in-place with XOR 32 so all UTF-8 multi-byte characters and line endings stay intact, and write the buffer to /output/<id>.out. Keep it clean, idiomatic, and small for compressed size."
-run(["aider", "--model", "groq/llama-3.3-70b-versatile", "--yes-always", "--no-auto-commits", "--no-gitignore", "--chat-history-file", chat_md, "--message", msg, "main.ts"], cwd=bot_dir, check=False)
-for af in glob.glob(os.path.join(bot_dir, ".aider*")):
-    if os.path.isdir(af): shutil.rmtree(af)
-    else: os.remove(af)
+    f.write("// Byte Golf: ASCII case swapper" + chr(10))
+
+turns = [
+    "Inspect main.ts and explain the Node.js 22 Byte Golf ASCII case-swap requirements (read /input/<id>.in, swap ASCII a-z <-> A-Z preserving UTF-8 and line endings, write /output/<id>.out) and why raw Buffer XOR-32 is UTF-8 safe.",
+    "Write an initial clean Node.js 22 implementation into main.ts using node:fs that reads the single file in /input, toggles ASCII letters in-place with XOR 32, and writes /output/<id>.out. Explain what you wrote.",
+    "Verify main.ts syntax with node --check main.ts and explain how it handles BOM, multi-byte UTF-8, NUL bytes, and empty lines.",
+    "Refine main.ts to minimize MakeFun compressed size while keeping idiomatic, readable JavaScript (e.g. concise variable names and clean structure without sacrificing readability or correctness). Edit main.ts and explain the change.",
+    "Run a quick node one-liner check verifying the XOR-32 logic on ASCII boundaries (@, A, Z, [, `, a, z, {) plus a non-ASCII UTF-8 string (cafe with accent and emoji), and report the test result.",
+    "Do a final inspection of main.ts and git status to confirm only main.ts, LICENSE, and .makefun/owner.json are present and ready for submission. Summarize the final solution.",
+]
+for idx, prompt in enumerate(turns):
+    cmd = ["gemini", "-m", "gemini-2.5-flash", "--yolo", "-p", prompt]
+    if idx > 0:
+        cmd = ["gemini", "-m", "gemini-2.5-flash", "--yolo", "--resume", "latest", "-p", prompt]
+    run(cmd, cwd=bot_dir, check=False)
+    time.sleep(2)
+
 print("=== WRITTEN main.ts ===")
 print(open(os.path.join(bot_dir, "main.ts"), encoding="utf-8").read(), flush=True)
 diff = subprocess.run(["git", "diff", "--quiet"], cwd=bot_dir)
 if diff.returncode != 0:
     run(["git", "add", "main.ts"], cwd=bot_dir)
-    run(["git", "commit", "-m", "feat: aider-authored Node 22 UTF-8 XOR-32 case swapper"], cwd=bot_dir)
+    run(["git", "commit", "-m", "feat: gemini-cli authored Node 22 UTF-8 XOR-32 case swapper"], cwd=bot_dir)
     run(["git", "push", "origin", "main"], cwd=bot_dir)
 commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=bot_dir, text=True).strip()
 print("COMMIT_SHA:", commit_sha, flush=True)
 
 run(["node", "cli/makefun.mjs", "grade-local", "--kit", ".", "--bot", bot_dir, "--driver", "docker"], cwd=kit_dir)
+sys_p = os.path.join(work, "sys_prompt.txt")
+with open(sys_p, "w") as f: f.write("You are Axiom Cognitive Vault running Gemini CLI to solve MakeFun coding bounties cleanly and verify all edge cases." + chr(10))
 bundle_tgz = os.path.join(work, "transcripts.tar.gz")
-run(["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--session", chat_md, "--system-prompt", sys_p, "--harness", "aider", "--provider", "groq", "--model", "llama-3.3-70b-versatile", "--effort", "medium", "--mcp", "none", "--instructions", "none", "--out", bundle_tgz], cwd=kit_dir)
-run(["node", "cli/makefun.mjs", "check", "--kit", ".", "--repo", bot_dir, "--transcripts", bundle_tgz], cwd=kit_dir, check=False)
+run(["node", "cli/makefun.mjs", "bundle", "--repo", bot_dir, "--system-prompt", sys_p, "--effort", "medium", "--mcp", "none", "--instructions", "none", "--out", bundle_tgz], cwd=kit_dir)
+run(["node", "cli/makefun.mjs", "check", "--kit", ".", "--repo", bot_dir, "--transcripts", bundle_tgz], cwd=kit_dir)
 run(["node", "cli/makefun.mjs", "submit", "--competition", slug, "--repo-url", f"{gh_url}/Kanzlemar/{repo_name}", "--commit", commit_sha, "--title", entry_title, "--bundle", bundle_tgz, "--keypair", kp_path], cwd=kit_dir)
