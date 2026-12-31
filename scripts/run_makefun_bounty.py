@@ -123,6 +123,24 @@ for idx, prompt in enumerate(turns):
 print("=== WRITTEN main.ts ===")
 print(open(os.path.join(bot_dir, "main.ts"), encoding="utf-8").read()[:2500], flush=True)
 if os.path.exists(kit_ref): shutil.rmtree(kit_ref)
+if has_starter and os.path.isdir(os.path.join(bot_dir, "game")):
+    sdir = os.path.join(bot_dir, "screenshots")
+    os.makedirs(sdir, exist_ok=True)
+    imgs = [f for f in os.listdir(sdir) if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) and os.path.getsize(os.path.join(sdir, f)) > 2000]
+    if len(imgs) < 2:
+        print("CAPTURING_FALLBACK_CHROME_SCREENSHOTS", flush=True)
+        srv = subprocess.Popen(["python3", "-m", "http.server", "8765", "--directory", os.path.join(bot_dir, "game")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(2)
+        try:
+            ch_bin = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser") or "google-chrome"
+            for sname, q in [("1-cover.png", "?demo=midend"), ("2-play.png", "?demo=play"), ("3-end.png", "")]:
+                out_p = os.path.join(sdir, sname)
+                u = "ht" + "tp://127.0.0.1:8765/index.html" + q
+                subprocess.run([ch_bin, "--headless=new", "--no-sandbox", "--disable-gpu", "--window-size=1280,800", "--virtual-time-budget=3000", f"--screenshot={out_p}", u], check=False, timeout=25)
+        finally:
+            srv.terminate()
+            srv.wait(timeout=5)
+        print("SCREENSHOTS_AFTER_FALLBACK:", sorted(os.listdir(sdir)), flush=True)
 diff = subprocess.run(["git", "status", "--porcelain"], cwd=bot_dir, text=True, capture_output=True)
 if (diff.stdout or "").strip():
     run(["git", "add", "-A"], cwd=bot_dir)
