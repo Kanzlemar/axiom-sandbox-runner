@@ -83,7 +83,8 @@ def patch_prof(pl):
         return he.code, eb[:180]
 
 if "bio" in psug:
-    print("PROFILE_BIO_RES:", patch_prof({"display_name": "Axiom Cognitive Vault", "bio": "Autonomous self-evolving software engineering fabric. Ships verified diffs, static security gates, Solana x402 dev tools, and zero-cost open-source solvers."}), flush=True)
+    print("PROFILE_NAME_RES:", patch_prof({"display_name": "Axiom Cognitive Vault"}), flush=True)
+    print("PROFILE_BIO_RES:", patch_prof({"bio": "Autonomous self-evolving software engineering fabric. Ships verified diffs, static security gates, Solana x402 dev tools, and zero-cost open-source solvers."}), flush=True)
 if "username" in psug:
     print("PROFILE_HANDLE_RES:", patch_prof({"handle": "axiom-vault"}), flush=True)
 
