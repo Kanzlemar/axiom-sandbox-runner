@@ -1,0 +1,25 @@
+name: Axiom MakeFun Autonomous Reward Claimer
+on:
+  schedule:
+    - cron: "15 */6 * * *"
+  workflow_dispatch:
+jobs:
+  claim_rewards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PyNaCl
+        run: pip install -q pynacl
+      - name: Sync Profile and Claim Settled MakeFun USDC Rewards
+        env:
+          MAKEFUN_API_KEY: ${{ secrets.MAKEFUN_API_KEY }}
+          SPECIAL_KEY: ${{ secrets.SPECIAL_KEY }}
+          PUB_SPECIAL_KEY: ${{ secrets.PUB_SPECIAL_KEY }}
+        run: python3 scripts/claim_makefun_rewards.py
